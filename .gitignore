@@ -1,0 +1,19 @@
+# Private Keys
+.env
+backend/.env
+
+# Local Database
+recipes.db
+*.db-journal
+*.db-wal
+
+# Python environment
+.venv/
+env/
+venv/
+__pycache__/
+*.py[cod]
+
+# IDE settings
+.vscode/
+.idea/

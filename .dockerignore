@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.venv
+env/
+venv/
+ENV/
+.git/
+.gitignore
+recipes.db
+*.db-journal
+*.db-wal
+.vscode/
+.idea/
+node_modules/
+.DS_Store

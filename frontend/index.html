@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leftover Chef</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            /* Kitchen background image with an overlay */
+            background-image: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75); /* slate-900 */
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-dark {
+            background-color: rgba(30, 41, 59, 0.6); /* slate-800 */
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s;
+        }
+
+        .input-dark:focus-within {
+            border-color: #eab308; /* yellow-500 */
+            background-color: rgba(30, 41, 59, 0.8);
+        }
+
+        .btn-yellow {
+            background-color: #f59e0b; /* amber-500 */
+            color: #0f172a; /* slate-900 */
+            transition: all 0.2s;
+        }
+
+        .btn-yellow:hover {
+            background-color: #eab308; /* yellow-500 */
+            transform: translateY(-1px);
+        }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .slide-up { animation: slideUp 0.5s ease-out forwards; opacity: 0; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+
+        /* Loader Animation */
+        .loader {
+            border: 3px solid rgba(245, 158, 11, 0.2);
+            border-top: 3px solid #f59e0b;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+        /* Progress Bar */
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(to right, #f59e0b, #fbbf24);
+            z-index: 100;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- PROGRESS BAR -->
+    <div id="progress-bar" style="width: 0%"></div>
+
+    <!-- AUTHENTICATION VIEW -->
+    <div id="auth-view" class="fixed inset-0 z-50 flex items-center justify-center p-4 fade-in glass-panel bg-opacity-90 hidden">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-8 border border-white/10 slide-up">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-500 text-xs font-bold uppercase tracking-wider mb-4 border border-yellow-500/30">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Authentication
+                </div>
+                <h2 class="text-3xl font-bold text-white mb-2">Welcome Back</h2>
+                <p class="text-slate-400 text-sm">Please sign in or register to access the kitchen.</p>
+            </div>
+            
+            <div class="flex p-1 bg-slate-800/50 rounded-xl mb-6 border border-white/5">
+                <button onclick="switchAuth('login')" id="tab-login" class="flex-1 py-2.5 text-sm font-semibold rounded-lg bg-slate-700 text-white shadow-sm transition-all">Log In</button>
+                <button onclick="switchAuth('register')" id="tab-register" class="flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition-all">Sign Up</button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+                <div>
+                    <input type="text" id="auth-username" required placeholder="Username" class="w-full px-4 py-3.5 rounded-xl input-dark outline-none text-sm text-white placeholder-slate-500">
+                </div>
+                <div>
+                    <input type="password" id="auth-password" required placeholder="Password" class="w-full px-4 py-3.5 rounded-xl input-dark outline-none text-sm text-white placeholder-slate-500">
+                </div>
+                <div id="auth-error" class="hidden text-sm text-red-400 bg-red-500/10 border border-red-500/20 p-3 rounded-lg flex items-start gap-2 mt-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i> <span id="auth-err-text"></span>
+                </div>
+                <button type="submit" id="auth-submit-btn" class="w-full btn-yellow py-3.5 rounded-xl font-bold text-sm mt-4 flex justify-center items-center gap-2 shadow-[0_4px_14px_0_rgba(245,158,11,0.39)]">
+                    <span>Continue</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MAIN APP VIEW -->
+    <div id="app-view" class="hidden min-h-screen">
+        
+        <!-- Top Nav (Logout only) -->
+        <nav class="absolute top-0 right-0 p-6 z-40">
+            <div class="flex items-center gap-4">
+                <span id="user-greeting" class="text-sm font-semibold text-slate-300 hidden sm:block"></span>
+                <button onclick="logout()" class="text-sm font-medium text-slate-400 hover:text-white flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
+                </button>
+            </div>
+        </nav>
+
+        <div class="max-w-[1400px] mx-auto px-6 py-12 lg:py-16 w-full flex flex-col xl:flex-row gap-8 xl:gap-10">
+            
+            <!-- Left Column: Header + Input + Results -->
+            <main class="flex-1 max-w-4xl slide-up">
+                
+                <!-- HEADER AREA -->
+                <header class="mb-10">
+
+                    <h1 class="text-5xl lg:text-6xl font-extrabold text-white mb-3 tracking-tight">Leftover <span class="text-[#4ade80]">Chef</span></h1>
+                    <p class="text-slate-300 text-lg">Turn your random ingredients into a simple and delicious meal.</p>
+                    <p class="text-[10px] text-slate-500 mt-1 uppercase tracking-tighter">Chef Engine v2.1 - Strict Dietary Protection Active</p>
+                </header>
+
+                <!-- INPUT PANEL -->
+                <div class="glass-panel rounded-[2rem] p-6 lg:p-8 mb-8 border-t border-white/10 relative overflow-hidden">
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <!-- Ingredients -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                                    YOUR INGREDIENTS
+                                </label>
+                                <button onclick="clearAll('ingredients')" class="text-[10px] font-bold text-slate-500 hover:text-rose-400 transition-colors uppercase tracking-widest flex items-center gap-1">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i> Clear All
+                                </button>
+                            </div>
+                            <div class="input-dark rounded-2xl min-h-[56px] p-2 flex flex-wrap gap-2 cursor-text" id="ing-container" onclick="document.getElementById('ing-input').focus()">
+                                <input id="ing-input" type="text" placeholder="Add ingredients..." class="flex-1 min-w-[150px] bg-transparent outline-none p-2 text-sm text-white placeholder-slate-500">
+                            </div>
+                        </div>
+
+                        <!-- Exclusions -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-xs font-bold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                                    <i data-lucide="ban" class="w-3.5 h-3.5"></i> DON'T USE THESE ITEMS
+                                </label>
+                                <button onclick="clearAll('exclusions')" class="text-[10px] font-bold text-slate-500 hover:text-rose-400 transition-colors uppercase tracking-widest flex items-center gap-1">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i> Clear All
+                                </button>
+                            </div>
+                            <div class="input-dark rounded-2xl min-h-[56px] p-2 flex flex-wrap gap-2 cursor-text" id="exc-container" onclick="document.getElementById('exc-input').focus()">
+                                <input id="exc-input" type="text" placeholder="Avoid these..." class="flex-1 min-w-[150px] bg-transparent outline-none p-2 text-sm text-white placeholder-slate-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dietary -->
+                    <div class="mb-8">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">FOOD PREFERENCE (DIETARY)</label>
+                        <div class="flex flex-wrap gap-2" id="filter-chips">
+                            <button onclick="toggleFilter('Vegetarian')" class="filter-btn px-4 py-2 rounded-xl border border-white/10 bg-slate-800/40 text-sm font-medium text-slate-300 hover:bg-slate-700/50 transition-colors">Vegetarian</button>
+                            <button onclick="toggleFilter('Non-Vegetarian')" class="filter-btn px-4 py-2 rounded-xl border border-white/10 bg-slate-800/40 text-sm font-medium text-slate-300 hover:bg-slate-700/50 transition-colors">Non-Vegetarian</button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Bar of Input Panel -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/5">
+                        <div class="flex items-center gap-4 text-sm font-semibold text-white">
+                            <span class="flex items-center gap-2"><i data-lucide="bookmark" class="w-5 h-5 text-yellow-500"></i> Your Saved Recipes</span>
+                            <span class="flex items-center gap-1.5 text-slate-400 text-xs font-normal"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i> Dietary Safe</span>
+                        </div>
+                        <button id="cook-btn" onclick="generateRecipe()" class="btn-yellow px-8 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-[0_4px_14px_0_rgba(245,158,11,0.39)]">
+                            Get Recipe <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loader -->
+                <div id="loader" class="hidden py-12 flex flex-col items-center justify-center gap-4 fade-in glass-panel rounded-[2rem]">
+                    <div class="loader"></div>
+                    <p class="text-slate-300 text-sm font-medium">Cooking up a recipe for you...</p>
+                </div>
+
+                <!-- Error -->
+                 <div id="no-recipe" class="hidden glass-panel border border-red-500/20 rounded-[2rem] p-10 text-center fade-in bg-red-900/10">
+                    <i data-lucide="info" class="w-10 h-10 text-red-400 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-bold text-white mb-2">The Chef is Concerned</h3>
+                    <p class="text-slate-400">We couldn't generate a safe recipe. This happens if your ingredients conflict with your dietary preference (e.g., Fish in a Vegetarian meal, or NO Meat in a Non-Vegetarian meal) or if your exclusions make cooking impossible. Please check your constraints and try again!</p>
+                </div>
+
+                <!-- RECIPE RESULTS -->
+                <article id="recipe-display" class="hidden bg-[#1e293b] rounded-[2rem] overflow-hidden shadow-2xl fade-in border border-slate-700">
+                    <div class="h-64 sm:h-80 relative">
+                        <img id="food-img" src="" class="w-full h-full object-cover">
+                        <!-- Gradient Overlay -->
+                        <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#1e293b] to-transparent"></div>
+                        
+                        <!-- Title & Badges overlaid on image bottom -->
+                        <div class="absolute bottom-6 left-8 right-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div class="max-w-xl">
+                                <h2 id="recipe-title" class="text-3xl sm:text-4xl font-bold text-white drop-shadow-md mb-2"></h2>
+                                <p id="recipe-desc" class="text-slate-300 text-sm italic line-clamp-2 drop-shadow-sm"></p>
+                            </div>
+                            <div class="flex gap-2">
+                                <span class="bg-slate-800/80 backdrop-blur border border-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                    <i data-lucide="timer" class="w-3.5 h-3.5 text-yellow-500"></i> <span id="r-time"></span>
+                                </span>
+                                <span class="bg-slate-800/80 backdrop-blur border border-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-yellow-500"></i> <span id="r-diff"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-8">
+                        <div class="grid md:grid-cols-3 gap-8">
+                            <div class="md:col-span-1">
+                                <h3 class="text-sm font-bold text-yellow-500 uppercase tracking-wider mb-4 border-b border-slate-700 pb-2">Ingredients</h3>
+                                <ul id="recipe-ingredients" class="space-y-3 text-slate-300 text-sm"></ul>
+                            </div>
+                            <div class="md:col-span-2">
+                                <h3 class="text-sm font-bold text-yellow-500 uppercase tracking-wider mb-4 border-b border-slate-700 pb-2">Instructions</h3>
+                                <div id="recipe-instructions" class="space-y-4 text-slate-300 text-sm leading-relaxed"></div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+            </main>
+
+            <!-- Right Column: Sidebar -->
+            <aside class="w-full xl:w-[380px] slide-up delay-100 pb-12">
+                <div class="glass-panel rounded-[2rem] p-6 sticky top-8" style="max-height: calc(100vh - 4rem); display: flex; flex-direction: column;">
+                    <div class="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
+                        <h3 class="text-lg font-bold text-white tracking-wide">Your Saved Recipes</h3>
+                        <i data-lucide="history" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                    
+                    <div id="history-list" class="flex-1 overflow-y-auto space-y-3 pr-2">
+                        <!-- Empty State -->
+                        <div class="text-center py-10">
+                            <p class="text-slate-500 text-sm">No recipes saved yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 border border-slate-700 text-white px-5 py-4 rounded-xl shadow-2xl transition-all duration-300 transform translate-y-24 opacity-0 z-50 flex items-start gap-3 w-80">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-yellow-500 shrink-0 mt-0.5"></i>
+        <div class="flex-1">
+            <h4 class="text-sm font-bold mb-1">Notification</h4>
+            <p id="toast-msg" class="text-xs text-slate-300 leading-snug"></p>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // --- AUTH LOGIC ---
+        let authMode = 'login';
+        const authView = document.getElementById('auth-view');
+        const appView = document.getElementById('app-view');
+
+        function switchAuth(mode) {
+            authMode = mode;
+            const btnLogin = document.getElementById('tab-login');
+            const btnRegister = document.getElementById('tab-register');
+            const submitBtn = document.getElementById('auth-submit-btn').querySelector('span');
+            
+            if (mode === 'login') {
+                btnLogin.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg bg-slate-700 text-white shadow-sm transition-all";
+                btnRegister.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition-all";
+                submitBtn.innerText = "Log In";
+            } else {
+                btnRegister.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg bg-slate-700 text-white shadow-sm transition-all";
+                btnLogin.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition-all";
+                submitBtn.innerText = "Register";
+            }
+            document.getElementById('auth-error').classList.add('hidden');
+        }
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const errorDiv = document.getElementById('auth-error');
+            const errText = document.getElementById('auth-err-text');
+            const progress = document.getElementById('progress-bar');
+            const btn = document.getElementById('auth-submit-btn');
+            
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Processing...`;
+            progress.style.width = '30%';
+            lucide.createIcons();
+            errorDiv.classList.add('hidden');
+
+            try {
+                // Fake progress boost
+                setTimeout(() => { if(btn.disabled) progress.style.width = '60%'; }, 400);
+                let response, data;
+                if (authMode === 'register') {
+                    response = await fetch('/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                } else {
+                    const formData = new URLSearchParams();
+                    formData.append('username', username);
+                    formData.append('password', password);
+                    response = await fetch('/token', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: formData
+                    });
+                }
+
+                data = await response.json();
+                if (!response.ok) throw new Error(data.detail || 'Authentication failed');
+
+                localStorage.setItem('token', data.access_token);
+                localStorage.setItem('username', data.username);
+                document.getElementById('user-greeting').innerText = data.username;
+                
+                showApp();
+                loadHistory();
+
+            } catch (err) {
+                errText.innerText = err.message;
+                errorDiv.classList.remove('hidden');
+            } finally {
+                progress.style.width = '100%';
+                setTimeout(() => { progress.style.width = '0%'; }, 500);
+                btn.disabled = false;
+                btn.innerHTML = `<span>${authMode === 'login' ? 'Log In' : 'Register'}</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            authView.classList.remove('hidden');
+            appView.classList.add('hidden');
+            document.getElementById('auth-form').reset();
+            document.getElementById('auth-submit-btn').innerHTML = `<span>Log In</span>`;
+            authMode = 'login';
+            document.getElementById('recipe-display').classList.add('hidden');
+        }
+
+        function checkAuth() {
+            const token = localStorage.getItem('token');
+            const username = localStorage.getItem('username');
+            if (token && username) {
+                document.getElementById('user-greeting').innerText = username;
+                showApp();
+                loadHistory();
+            } else {
+                authView.classList.remove('hidden');
+                appView.classList.add('hidden');
+            }
+        }
+
+        function showApp() {
+            authView.classList.add('hidden');
+            appView.classList.remove('hidden');
+        }
+
+        // --- INPUT CHIPS ---
+        let ingredients = [];
+        let exclusions = [];
+        let selectedFilters = [];
+
+        function saveToLocal() {
+            localStorage.setItem('chef_ingredients', JSON.stringify(ingredients));
+            localStorage.setItem('chef_exclusions', JSON.stringify(exclusions));
+        }
+
+        function loadFromLocal() {
+            try {
+                const storedIng = localStorage.getItem('chef_ingredients');
+                const storedExc = localStorage.getItem('chef_exclusions');
+                if (storedIng) {
+                    ingredients = JSON.parse(storedIng);
+                    renderChips(ingredients, document.getElementById('ing-container'), document.getElementById('ing-input'), false);
+                }
+                if (storedExc) {
+                    exclusions = JSON.parse(storedExc);
+                    renderChips(exclusions, document.getElementById('exc-container'), document.getElementById('exc-input'), true);
+                }
+            } catch (e) { console.error("Error loading from local storage", e); }
+        }
+
+        function setupChipInput(inputId, containerId, type, isWarning = false) {
+            const input = document.getElementById(inputId);
+            const container = document.getElementById(containerId);
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    let val = input.value.trim().replace(',', '');
+                    
+                    // Crucial: Always use the current reference of the global arrays
+                    const list = (type === 'ingredients') ? ingredients : exclusions;
+                    
+                    if (val && !list.includes(val)) {
+                        list.push(val);
+                        input.value = '';
+                        renderChips(list, container, input, isWarning);
+                        saveToLocal();
+                    }
+                }
+            });
+        }
+
+        function renderChips(list, container, inputElem, isWarning) {
+            container.querySelectorAll('.chip').forEach(c => c.remove());
+            list.forEach(item => {
+                const chip = document.createElement('div');
+                const colors = isWarning ? 'bg-red-900/40 text-red-200 border-red-500/30' : 'bg-slate-700/60 text-slate-200 border-slate-500/30';
+                chip.className = `chip flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium ${colors} shadow-sm`;
+                chip.innerHTML = `
+                    ${item} 
+                    <button class="hover:text-white focus:outline-none flex items-center justify-center p-0.5 bg-black/20 rounded-md hover:bg-black/40 transition-colors" onclick="event.stopPropagation(); removeChip('${item}', ${isWarning})">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                container.insertBefore(chip, inputElem);
+            });
+            lucide.createIcons();
+        }
+
+        function removeChip(val, isWarning) {
+            if (isWarning) {
+                exclusions = exclusions.filter(i => i !== val);
+                renderChips(exclusions, document.getElementById('exc-container'), document.getElementById('exc-input'), true);
+            } else {
+                ingredients = ingredients.filter(i => i !== val);
+                renderChips(ingredients, document.getElementById('ing-container'), document.getElementById('ing-input'), false);
+            }
+            saveToLocal();
+        }
+
+        function clearAll(type) {
+            if (type === 'ingredients') {
+                ingredients = [];
+                renderChips(ingredients, document.getElementById('ing-container'), document.getElementById('ing-input'), false);
+            } else {
+                exclusions = [];
+                renderChips(exclusions, document.getElementById('exc-container'), document.getElementById('exc-input'), true);
+            }
+            saveToLocal();
+        }
+
+        setupChipInput('ing-input', 'ing-container', 'ingredients');
+        setupChipInput('exc-input', 'exc-container', 'exclusions', true);
+        loadFromLocal();
+
+        function toggleFilter(filter) {
+            const btns = Array.from(document.querySelectorAll('.filter-btn'));
+            
+            // Re-zero style for all buttons first (Mutually exclusive selection)
+            btns.forEach(btn => {
+                btn.className = "filter-btn px-4 py-2 rounded-xl border border-white/10 bg-slate-800/40 text-sm font-medium text-slate-300 hover:bg-slate-700/50 transition-colors";
+            });
+
+            const btn = btns.find(b => b.innerText === filter);
+            
+            if (selectedFilters.includes(filter)) {
+                selectedFilters = []; // Deselect if already selected
+            } else {
+                selectedFilters = [filter]; // Set to single selection
+                btn.className = "filter-btn px-4 py-2 rounded-xl border border-yellow-500/30 bg-yellow-500/20 text-yellow-500 font-semibold text-sm transition-colors";
+            }
+        }
+
+        // --- API INTEGRATION ---
+        async function fetchWithAuth(url, options = {}) {
+            const token = localStorage.getItem('token');
+            if(!token) { logout(); throw new Error("Not authenticated"); }
+            const headers = { ...options.headers, 'Authorization': `Bearer ${token}` };
+            const res = await fetch(url, { ...options, headers });
+            if (res.status === 401) {
+                logout();
+                throw new Error("Session expired. Please log in again.");
+            }
+            return res;
+        }
+
+        async function generateRecipe() {
+            const ingVal = document.getElementById('ing-input').value.trim();
+            if (ingVal && !ingredients.includes(ingVal)) { ingredients.push(ingVal); document.getElementById('ing-input').value = ''; renderChips(ingredients, document.getElementById('ing-container'), document.getElementById('ing-input'), false); }
+            
+            if (ingredients.length === 0) {
+                showToast("Please add at least one ingredient to start cooking.");
+                return;
+            }
+
+            const loader = document.getElementById('loader');
+            const display = document.getElementById('recipe-display');
+            const noRecipe = document.getElementById('no-recipe');
+            const btn = document.getElementById('cook-btn');
+
+            display.classList.add('hidden');
+            noRecipe.classList.add('hidden');
+            loader.classList.remove('hidden');
+            btn.disabled = true;
+
+            try {
+                const response = await fetchWithAuth('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        items: ingredients.join(', '),
+                        filters: selectedFilters,
+                        exclusions: exclusions.join(', ')
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.detail || "Failed to find a recipe.");
+                }
+                const data = await response.json();
+
+                if (data.status === "no_recipe_found") {
+                    noRecipe.classList.remove('hidden');
+                } else {
+                    renderRecipe(data);
+                    display.classList.remove('hidden');
+                    display.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    loadHistory();
+                }
+
+            } catch (err) {
+                if(err.message !== "Not authenticated" && !err.message.includes("Session expired")) {
+                    showToast(err.message);
+                }
+            } finally {
+                loader.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        function renderRecipe(data) {
+            document.getElementById('recipe-title').innerText = data.title;
+            document.getElementById('recipe-desc').innerText = data.description || "";
+            document.getElementById('r-time').innerText = data.prep_time || "-- mins";
+            document.getElementById('r-diff').innerText = data.difficulty || "--";
+
+            const ingList = document.getElementById('recipe-ingredients');
+            ingList.innerHTML = data.ingredients.map(i => `
+                <li class="flex items-start gap-2.5">
+                    <span class="mt-1 w-1.5 h-1.5 rounded-full bg-yellow-500 shrink-0"></span>
+                    <span>${i}</span>
+                </li>
+            `).join('');
+            
+            const instList = document.getElementById('recipe-instructions');
+            instList.innerHTML = data.instructions.map((step, idx) => `
+                <div class="flex gap-4 p-3 rounded-xl hover:bg-slate-800/50 transition-colors">
+                    <div class="w-6 h-6 rounded-md bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">${idx + 1}</div>
+                    <p class="pt-0.5">${step}</p>
+                </div>
+            `).join('');
+
+            // Premium Food Image based on user provided screenshot
+            const q = encodeURIComponent(data.title.split(' ')[0] + " food");
+            document.getElementById('food-img').src = `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1200&auto=format&fit=crop`; 
+            lucide.createIcons();
+        }
+
+        async function loadHistory() {
+            const list = document.getElementById('history-list');
+            try {
+                const response = await fetchWithAuth('/history');
+                const data = await response.json();
+                
+                if (data.length === 0) {
+                    list.innerHTML = `<div class="text-center py-10"><p class="text-slate-500 text-sm">No recipes saved yet.</p></div>`;
+                    return;
+                }
+
+                list.innerHTML = data.map(r => `
+                    <div onclick='openHistoryRecipe(${JSON.stringify(r).replace(/'/g, "&apos;")})' class="p-4 rounded-2xl border border-slate-700/50 bg-slate-800/40 hover:bg-slate-700/60 hover:border-slate-600 cursor-pointer transition-all group">
+                        <h4 class="font-semibold text-slate-200 mb-2 truncate text-sm group-hover:text-yellow-400 transition-colors">${r.title}</h4>
+                        <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                            <span>${r.prep_time}</span>
+                            <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+                            <span>${r.difficulty}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {}
+        }
+
+        function openHistoryRecipe(r) {
+            const data = {
+                title: r.title,
+                description: r.description,
+                prep_time: r.prep_time,
+                difficulty: r.difficulty,
+                ingredients: r.ingredients.split(', '),
+                instructions: r.instructions.split('\n')
+            };
+            const display = document.getElementById('recipe-display');
+            renderRecipe(data);
+            display.classList.remove('hidden');
+            display.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 4000);
+        }
+
+        checkAuth();
+    </script>
+</body>
+</html>
